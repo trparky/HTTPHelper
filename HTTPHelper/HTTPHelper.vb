@@ -1008,6 +1008,15 @@ beginAgain:
     ''' <exception cref="SslErrorException">If this function throws an sslErrorException, an error occurred while negotiating an SSL connection.</exception>
     ''' <exception cref="DnsLookupError">If this function throws a dnsLookupError exception it means that the domain name wasn't able to be resolved properly.</exception>
     Public Function DownloadFile(fileDownloadURL As String, localFileName As String, throwExceptionIfLocalFileExists As Boolean, Optional throwExceptionIfError As Boolean = True) As Boolean
+        If File.Exists(localFileName) Then
+            If throwExceptionIfLocalFileExists Then
+                lastException = New LocalFileAlreadyExistsException($"The local file found at ""{localFileName}"" already exists.")
+                Throw lastException
+            Else
+                File.Delete(localFileName)
+            End If
+        End If
+
         Using fileWriteStream As New FileStream(localFileName, FileMode.Create)
             Dim httpWebRequest As Net.HttpWebRequest = Nothing
             currentFileSize = 0
@@ -1016,15 +1025,6 @@ beginAgain:
             Try
                 If urlPreProcessor IsNot Nothing Then fileDownloadURL = urlPreProcessor(fileDownloadURL)
                 lastAccessedURL = fileDownloadURL
-
-                If File.Exists(localFileName) Then
-                    If throwExceptionIfLocalFileExists Then
-                        lastException = New LocalFileAlreadyExistsException($"The local file found at ""{localFileName}"" already exists.")
-                        Throw lastException
-                    Else
-                        File.Delete(localFileName)
-                    End If
-                End If
 
                 ' We create a new data buffer to hold the stream of data from the web server.
                 Dim dataBuffer As Byte() = New Byte(intDownloadBufferSize) {}
