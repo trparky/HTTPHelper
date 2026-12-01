@@ -1,4 +1,5 @@
-﻿Imports System.IO
+﻿Option Strict On
+Imports System.IO
 Imports System.Security.Cryptography
 
 Public Class FormFile
@@ -472,13 +473,6 @@ Public Class HttpHelper
         Return stringBuilder.ToString.Trim
     End Function
 
-    ''' <summary>Gets the remote file size.</summary>
-    ''' <param name="boolHumanReadable">Optional setting, normally set to True. Tells the function if it should transform the Integer representing the file size into a human readable format.</param>
-    ''' <returns>Either a String or a Long containing the remote file size.</returns>
-    Public Function GetHTTPDownloadRemoteFileSize(Optional boolHumanReadable As Boolean = True) As Object
-        Return If(boolHumanReadable, FileSizeToHumanReadableFormat(remoteFileSizeInput), remoteFileSizeInput)
-    End Function
-
     ''' <summary>This returns the SSL certificate details for the last HTTP request made by this Class instance.</summary>
     ''' <returns>System.Security.Cryptography.X509Certificates.X509Certificate2</returns>
     ''' <exception cref="NoSSLCertificateFoundException">If this function throws a noSSLCertificateFoundException it means that the Class doesn't have an SSL certificate in the memory space of the Class instance. Perhaps the last HTTP request wasn't an HTTPS request.</exception>
@@ -939,7 +933,7 @@ beginAgain:
                 ' downloaded from the server repeatedly to a variable called "currentFileSize".
                 currentFileSize += lngBytesReadFromInternet
 
-                memStream.Write(dataBuffer, 0, lngBytesReadFromInternet) ' Writes the data directly to disk.
+                memStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
 
                 amountDownloaded = currentFileSize / remoteFileSizeInput * 100
                 httpDownloadProgressPercentage = CType(Math.Round(amountDownloaded, 0), Short) ' Update the download percentage value.
@@ -1049,7 +1043,7 @@ beginAgain:
                     ' downloaded from the server repeatedly to a variable called "currentFileSize".
                     currentFileSize += lngBytesReadFromInternet
 
-                    fileWriteStream.Write(dataBuffer, 0, lngBytesReadFromInternet) ' Writes the data directly to disk.
+                    fileWriteStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
 
                     amountDownloaded = currentFileSize / remoteFileSizeInput * 100
                     httpDownloadProgressPercentage = CType(Math.Round(amountDownloaded, 0), Short) ' Update the download percentage value.
@@ -1511,7 +1505,7 @@ beginAgain:
 
     Public Function FileSizeToHumanReadableFormat(size As Long, Optional roundToNearestWholeNumber As Boolean = False) As String
         Dim result As String
-        Dim shortRoundNumber As Short = If(roundToNearestWholeNumber, 0, 2)
+        Dim shortRoundNumber As Short = CType(If(roundToNearestWholeNumber, 0, 2), Short)
 
         If size <= (2 ^ 10) Then
             result = $"{size} Bytes"
