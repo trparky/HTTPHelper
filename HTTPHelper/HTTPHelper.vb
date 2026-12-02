@@ -1451,7 +1451,7 @@ Public Class HttpHelper
         End If
     End Sub
 
-    Private Function ConvertLineFeeds(input As String) As String
+    Private Shared Function ConvertLineFeeds(input As String) As String
         input = input.Replace(vbCrLf, vbLf) ' Temporarily replace all CRLF with LF
         input = input.Replace(vbCr, vbLf) ' Convert standalone CR to LF
         input = input.Replace(vbLf, vbCrLf) ' Finally, replace all LF with CRLF
@@ -1506,7 +1506,7 @@ Public Class HttpHelper
         Return CType(lastException, HttpProtocolException)
     End Function
 
-    Public Function FileSizeToHumanReadableFormat(size As Long, Optional roundToNearestWholeNumber As Boolean = False) As String
+    Public Shared Function FileSizeToHumanReadableFormat(size As Long, Optional roundToNearestWholeNumber As Boolean = False) As String
         Dim result As String
         Dim shortRoundNumber As Short = CType(If(roundToNearestWholeNumber, 0, 2), Short)
 
