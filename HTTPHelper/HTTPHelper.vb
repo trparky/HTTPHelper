@@ -588,6 +588,7 @@ Public Class HttpHelper
                 .cookiePath = strCookiePath,
                 .CookieData = If(urlEncodeHeaderContent, Web.HttpUtility.UrlEncode(strCookieValue), strCookieValue)
             }
+
             httpCookies.Add(strCookieName.ToLower, cookieDetails)
         Else
             lastException = New DataAlreadyExistsException($"The HTTP Cookie named ""{strCookieName}"" already exists in the settings for this Class instance.")
@@ -608,6 +609,7 @@ Public Class HttpHelper
                 .cookiePath = "/",
                 .CookieData = If(urlEncodeHeaderContent, Web.HttpUtility.UrlEncode(strCookieValue), strCookieValue)
             }
+
             httpCookies.Add(strCookieName.ToLower, cookieDetails)
         Else
             lastException = New DataAlreadyExistsException($"The HTTP Cookie named ""{strCookieName}"" already exists in the settings for this Class instance.")
@@ -799,11 +801,12 @@ Public Class HttpHelper
 
         Dim worker As Threading.Tasks.Task = downloadStatusUpdaterTask
         Dim cancellation As Threading.CancellationTokenSource = downloadStatusCancellation
+
         downloadStatusUpdaterTask = Nothing
         downloadStatusCancellation = Nothing
+
         cancellation.Cancel()
-        worker.ContinueWith(Sub(completed) cancellation.Dispose(),
-                            Threading.Tasks.TaskScheduler.Default)
+        worker.ContinueWith(Sub(completed) cancellation.Dispose(), Threading.Tasks.TaskScheduler.Default)
     End Sub
 
     ''' <summary>Gets the file size of a file on a remote HTTP server..</summary>
@@ -932,6 +935,7 @@ Public Class HttpHelper
             End Using
 
             downloaded.Position = 0
+
             If memStream Is Nothing Then
                 memStream = downloaded
                 downloaded = Nothing
@@ -948,6 +952,7 @@ Public Class HttpHelper
             httpDownloadProgressPercentage = 100
             StoreDownloadStatus()
             StopDownloadStatusUpdaterThread()
+
             Return True
         Catch ex As Threading.ThreadAbortException
             StopDownloadStatusUpdaterThread()
@@ -1005,16 +1010,19 @@ Public Class HttpHelper
     Public Function DownloadFile(fileDownloadURL As String, localFileName As String, throwExceptionIfLocalFileExists As Boolean, Optional throwExceptionIfError As Boolean = True) As Boolean
         Dim temporaryPath As String = Nothing
         Dim httpWebRequest As Net.HttpWebRequest = Nothing
+
         currentFileSize = 0
         httpDownloadProgressPercentage = 0
 
         Try
             Dim destination As String = Path.GetFullPath(localFileName)
+
             If throwExceptionIfLocalFileExists AndAlso File.Exists(destination) Then
                 Throw New LocalFileAlreadyExistsException($"The local file found at ""{localFileName}"" already exists.")
             End If
 
             Dim stagingPath As String = Path.Combine(Path.GetDirectoryName(destination), Path.GetRandomFileName())
+
             Using fileWriteStream As New FileStream(stagingPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
                 temporaryPath = stagingPath
                 If urlPreProcessor IsNot Nothing Then fileDownloadURL = urlPreProcessor(fileDownloadURL)
@@ -1062,6 +1070,7 @@ Public Class HttpHelper
             Else
                 File.Move(temporaryPath, destination)
             End If
+
             temporaryPath = Nothing
             httpDownloadProgressPercentage = 100
             StoreDownloadStatus()
@@ -1312,6 +1321,7 @@ Public Class HttpHelper
 
                             Dim fileName As String = QuoteMultipartParameter(formFileObjectInstance.RemoteFileName)
                             Dim contentType As String = New Net.Mime.ContentType(formFileObjectInstance.ContentType).ToString()
+
                             header = $"Content-Disposition: form-data; name={fieldName}; filename={fileName}{vbCrLf}"
                             header &= $"Content-Type: {contentType}{vbCrLf}{vbCrLf}"
 
@@ -1384,8 +1394,7 @@ Public Class HttpHelper
             End If
         Next
 
-        Return ChrW(34) & value.Replace(ChrW(92).ToString(), New String(ChrW(92), 2)).
-                               Replace(ChrW(34).ToString(), ChrW(92) & ChrW(34)) & ChrW(34)
+        Return ChrW(34) & value.Replace(ChrW(92).ToString(), New String(ChrW(92), 2)).Replace(ChrW(34).ToString(), ChrW(92) & ChrW(34)) & ChrW(34)
     End Function
 
     Private Sub CaptureSSLInfo(url As String, ByRef httpWebRequest As Net.HttpWebRequest)
@@ -1415,6 +1424,7 @@ Public Class HttpHelper
         If Not String.IsNullOrWhiteSpace(strUserAgentString) Then httpWebRequest.UserAgent = strUserAgentString
         If httpCookies.Count <> 0 Then GetCookies(httpWebRequest)
         If additionalHTTPHeaders.Count <> 0 Then GetHeaders(httpWebRequest)
+
         If credentials IsNot Nothing Then
             Dim credentialBytes As Byte() = Text.Encoding.Default.GetBytes($"{credentials.StrUser}:{credentials.StrPasswordInput}")
             httpWebRequest.Headers(Net.HttpRequestHeader.Authorization) = $"Basic {Convert.ToBase64String(credentialBytes)}"
@@ -1457,6 +1467,7 @@ Public Class HttpHelper
                     If Net.WebHeaderCollection.IsRestricted(entry.Key) Then
                         Throw New ArgumentException($"The header '{entry.Key}' is controlled by the request.")
                     End If
+
                     httpWebRequest.Headers(entry.Key) = entry.Value
             End Select
         Next
@@ -1496,6 +1507,7 @@ Public Class HttpHelper
 
     Private Function GetPOSTDataString() As String
         Dim postDataString As String = ""
+
         For Each entry As KeyValuePair(Of String, Object) In postData
             If TypeOf entry.Value IsNot FormFile Then
                 postDataString &= $"{Web.HttpUtility.UrlEncode(entry.Key)}={Web.HttpUtility.UrlEncode(CStr(entry.Value))}&"
@@ -1509,6 +1521,7 @@ Public Class HttpHelper
 
     Private Function GetGETDataString() As String
         Dim getDataString As String = ""
+
         For Each entry As KeyValuePair(Of String, String) In getData
             getDataString &= $"{Web.HttpUtility.UrlEncode(entry.Key)}={Web.HttpUtility.UrlEncode(entry.Value)}&"
         Next
