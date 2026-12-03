@@ -567,7 +567,7 @@ Public Class HttpHelper
     ''' <exception cref="DataAlreadyExistsException">If this function throws an dataAlreadyExistsException, it means that this Class instance already has an Additional HTTP Header of that name in the Class instance.</exception>
     Public Sub AddHTTPHeader(strHeaderName As String, strHeaderContents As String, Optional urlEncodeHeaderContent As Boolean = False)
         If Not DoesAdditionalHeaderExist(strHeaderName) Then
-            additionalHTTPHeaders.Add(strHeaderName.ToLower, If(urlEncodeHeaderContent, Web.HttpUtility.UrlEncode(strHeaderContents), strHeaderContents))
+            additionalHTTPHeaders.Add(strHeaderName, If(urlEncodeHeaderContent, Web.HttpUtility.UrlEncode(strHeaderContents), strHeaderContents))
         Else
             lastException = New DataAlreadyExistsException($"The additional HTTP Header named ""{strHeaderName}"" already exists in the Additional HTTP Headers settings for this Class instance.")
             Throw lastException
@@ -1455,7 +1455,27 @@ Public Class HttpHelper
 
     Private Sub GetHeaders(ByRef httpWebRequest As Net.HttpWebRequest)
         For Each entry As KeyValuePair(Of String, String) In additionalHTTPHeaders
-            httpWebRequest.Headers(entry.Key) = entry.Value
+            Select Case entry.Key.ToUpperInvariant()
+                Case "ACCEPT"
+                    httpWebRequest.Accept = entry.Value
+                Case "CONTENT-TYPE"
+                    httpWebRequest.ContentType = entry.Value
+                Case "HOST"
+                    httpWebRequest.Host = entry.Value
+                Case "REFERER"
+                    httpWebRequest.Referer = entry.Value
+                Case "USER-AGENT"
+                    httpWebRequest.UserAgent = entry.Value
+                Case "IF-MODIFIED-SINCE"
+                    httpWebRequest.IfModifiedSince = DateTime.Parse(entry.Value, Globalization.CultureInfo.InvariantCulture)
+                Case "DATE"
+                    httpWebRequest.Date = DateTime.Parse(entry.Value, Globalization.CultureInfo.InvariantCulture)
+                Case Else
+                    If Net.WebHeaderCollection.IsRestricted(entry.Key) Then
+                        Throw New ArgumentException($"The header '{entry.Key}' is controlled by the request.")
+                    End If
+                    httpWebRequest.Headers(entry.Key) = entry.Value
+            End Select
         Next
     End Sub
 
