@@ -1151,14 +1151,9 @@ Public Class HttpHelper
             Using httpWebResponse As Net.WebResponse = httpWebRequest.GetResponse()
                 CaptureSSLInfo(url, httpWebRequest)
 
-                Using httpInStream As New StreamReader(httpWebResponse.GetResponseStream())
-                    Dim httpTextOutput As String = httpInStream.ReadToEnd.Trim()
-                    httpResponseHeaders = httpWebResponse.Headers
-
-                    httpResponseText = ConvertLineFeeds(httpTextOutput).Trim()
-
-                    Return True
-                End Using
+                httpResponseText = ReadResponseText(DirectCast(httpWebResponse, Net.HttpWebResponse))
+                httpResponseHeaders = httpWebResponse.Headers
+                Return True
             End Using
         Catch ex As Exception
             Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
@@ -1229,14 +1224,9 @@ Public Class HttpHelper
             Using httpWebResponse As Net.WebResponse = httpWebRequest.GetResponse()
                 CaptureSSLInfo(url, httpWebRequest)
 
-                Using httpInStream As New StreamReader(httpWebResponse.GetResponseStream())
-                    Dim httpTextOutput As String = httpInStream.ReadToEnd.Trim()
-                    httpResponseHeaders = httpWebResponse.Headers
-
-                    httpResponseText = ConvertLineFeeds(httpTextOutput).Trim()
-
-                    Return True
-                End Using
+                httpResponseText = ReadResponseText(DirectCast(httpWebResponse, Net.HttpWebResponse))
+                httpResponseHeaders = httpWebResponse.Headers
+                Return True
             End Using
         Catch ex As Exception
             Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
@@ -1357,14 +1347,9 @@ Public Class HttpHelper
             Using httpWebResponse As Net.WebResponse = httpWebRequest.GetResponse()
                 CaptureSSLInfo(url, httpWebRequest)
 
-                Using httpInStream As New StreamReader(httpWebResponse.GetResponseStream())
-                    Dim httpTextOutput As String = httpInStream.ReadToEnd.Trim()
-                    httpResponseHeaders = httpWebResponse.Headers
-
-                    httpResponseText = ConvertLineFeeds(httpTextOutput).Trim()
-
-                    Return True
-                End Using
+                httpResponseText = ReadResponseText(DirectCast(httpWebResponse, Net.HttpWebResponse))
+                httpResponseHeaders = httpWebResponse.Headers
+                Return True
             End Using
         Catch ex As Exception
             Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
@@ -1489,11 +1474,26 @@ Public Class HttpHelper
         End If
     End Sub
 
-    Private Shared Function ConvertLineFeeds(input As String) As String
-        input = input.Replace(vbCrLf, vbLf) ' Temporarily replace all CRLF with LF
-        input = input.Replace(vbCr, vbLf) ' Convert standalone CR to LF
-        input = input.Replace(vbLf, vbCrLf) ' Finally, replace all LF with CRLF
-        Return input
+    Private Shared Function ReadResponseText(response As Net.HttpWebResponse) As String
+        Dim encoding As Text.Encoding = Text.Encoding.UTF8
+        Dim contentType As String = response.ContentType
+
+        If Not String.IsNullOrWhiteSpace(contentType) Then
+            Try
+                Dim mediaType As New Net.Mime.ContentType(contentType)
+                If Not String.IsNullOrWhiteSpace(mediaType.CharSet) Then
+                    encoding = Text.Encoding.GetEncoding(mediaType.CharSet)
+                End If
+            Catch ex As FormatException
+                ' Use UTF-8 when the server sends a malformed content type.
+            Catch ex As ArgumentException
+                ' Use UTF-8 when the server names an unsupported charset.
+            End Try
+        End If
+
+        Using reader As New StreamReader(response.GetResponseStream(), encoding, True)
+            Return reader.ReadToEnd()
+        End Using
     End Function
 
     Private Function GetPOSTDataString() As String
