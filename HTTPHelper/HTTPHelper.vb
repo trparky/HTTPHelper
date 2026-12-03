@@ -1418,12 +1418,12 @@ Public Class HttpHelper
             httpWebRequest.Method = "GET"
         Else
             httpWebRequest.Method = "POST"
-            Dim postDataString As String = GetPOSTDataString()
+            Dim payload As Byte() = Text.Encoding.UTF8.GetBytes(GetPOSTDataString())
             httpWebRequest.ContentType = "application/x-www-form-urlencoded"
-            httpWebRequest.ContentLength = postDataString.Length
+            httpWebRequest.ContentLength = payload.Length
 
-            Using httpRequestWriter = New StreamWriter(httpWebRequest.GetRequestStream())
-                httpRequestWriter.Write(postDataString)
+            Using requestStream As Stream = httpWebRequest.GetRequestStream()
+                requestStream.Write(payload, 0, payload.Length)
             End Using
         End If
     End Sub
