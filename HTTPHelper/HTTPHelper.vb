@@ -415,62 +415,27 @@ Public Class HttpHelper
         End Set
     End Property
 
-    ''' <summary>This function allows you to get a peek inside the Class object instance. It returns many of the things that make up the Class instance like POST and GET data, cookies, additional HTTP headers, if proxy mode and HTTP compression mode is enabled, the user agent string, etc.</summary>
+    ''' <summary>Returns diagnostic settings and counts without including request values or credentials.</summary>
     ''' <returns>A String.</returns>
     Public Overrides Function toString() As String
         Dim stringBuilder As New Text.StringBuilder()
         stringBuilder.AppendLine("--== HTTPHelper Class Object ==--")
         stringBuilder.AppendLine($"--== Version: {classVersion} ==--")
         stringBuilder.AppendLine()
-        stringBuilder.AppendLine($"Last Accessed URL: {lastAccessedURL}")
-        stringBuilder.AppendLine()
-
-        If getData.Count <> 0 Then
-            For Each item In getData
-                stringBuilder.AppendLine($"GET Data | {item.Key}={item.Value}")
-            Next
-        End If
-
-        If postData.Count <> 0 Then
-            For Each item In postData
-                stringBuilder.AppendLine($"POST Data | {item.Key}={item.Value}")
-            Next
-        End If
-
-        If httpCookies.Count <> 0 Then
-            For Each item In httpCookies
-                stringBuilder.AppendLine($"COOKIES | {item.Key}={item.Value.CookieData}")
-            Next
-        End If
-
-        If additionalHTTPHeaders.Count <> 0 Then
-            For Each item In additionalHTTPHeaders
-                stringBuilder.AppendLine($"Additional HTTP Header | {item.Key}={item.Value}")
-            Next
-        End If
-
-        stringBuilder.AppendLine()
+        stringBuilder.AppendLine($"GET fields: {getData.Count}")
+        stringBuilder.AppendLine($"POST fields: {postData.Count}")
+        stringBuilder.AppendLine($"Cookies: {httpCookies.Count}")
+        stringBuilder.AppendLine($"Additional HTTP headers: {additionalHTTPHeaders.Count}")
 
         stringBuilder.AppendLine($"User Agent String: {strUserAgentString}")
         stringBuilder.AppendLine($"Use HTTP Compression: {boolUseHTTPCompression}")
         stringBuilder.AppendLine($"HTTP Time Out: {httpTimeOut}")
         stringBuilder.AppendLine($"Use Proxy: {boolUseProxy}")
 
-        If credentials Is Nothing Then
-            stringBuilder.AppendLine("HTTP Authentication Enabled: False")
-        Else
-            stringBuilder.AppendLine("HTTP Authentication Enabled: True")
-            stringBuilder.AppendLine($"HTTP Authentication Details: {credentials.StrUser}|{credentials.StrPasswordInput}")
-        End If
+        stringBuilder.AppendLine($"HTTP Authentication Enabled: {credentials IsNot Nothing}")
 
         If lastException IsNot Nothing Then
-            stringBuilder.AppendLine()
-            stringBuilder.AppendLine("--== Raw Exception Data ==--")
-            stringBuilder.AppendLine(lastException.ToString)
-
-            If TypeOf lastException Is Net.WebException Then
-                stringBuilder.AppendLine($"Raw Exception Status Code: {DirectCast(lastException, Net.WebException).Status}")
-            End If
+            stringBuilder.AppendLine($"Last Exception Type: {lastException.GetType().FullName}")
         End If
 
         Return stringBuilder.ToString.Trim
