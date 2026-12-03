@@ -1438,9 +1438,6 @@ Public Class HttpHelper
         End If
 
         If boolUseHTTPCompression Then
-            ' We tell the web server that we can accept a GZIP and Deflate compressed data stream.
-            httpWebRequest.Accept = "gzip, deflate"
-            httpWebRequest.Headers.Add(Net.HttpRequestHeader.AcceptEncoding, "gzip, deflate")
             httpWebRequest.AutomaticDecompression = Net.DecompressionMethods.GZip Or Net.DecompressionMethods.Deflate
         End If
 
