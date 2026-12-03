@@ -869,8 +869,7 @@ Public Class HttpHelper
                         Throw lastException
                     End If
 
-                    lastException = New Net.WebException(ex.Message, ex2)
-                    Throw lastException
+                    Throw
                 End If
 
                 Return False
@@ -982,8 +981,7 @@ Public Class HttpHelper
                         Throw lastException
                     End If
 
-                    lastException = New Net.WebException(ex.Message, ex2)
-                    Throw lastException
+                    Throw
                 End If
 
                 Return False
@@ -1100,8 +1098,7 @@ Public Class HttpHelper
                         Throw lastException
                     End If
 
-                    lastException = New Net.WebException(ex.Message, ex2)
-                    Throw lastException
+                    Throw
                 End If
 
                 Return False
@@ -1185,8 +1182,7 @@ Public Class HttpHelper
                         Throw lastException
                     End If
 
-                    lastException = New Net.WebException(ex.Message, ex2)
-                    Throw lastException
+                    Throw
                 End If
 
                 lastException = New Exception(ex.Message, ex)
@@ -1258,8 +1254,7 @@ Public Class HttpHelper
                         Throw lastException
                     End If
 
-                    lastException = New Net.WebException(ex.Message, ex2)
-                    Throw lastException
+                    Throw
                 End If
 
                 lastException = New Exception(ex.Message, ex)
@@ -1376,8 +1371,7 @@ Public Class HttpHelper
                         Throw lastException
                     End If
 
-                    lastException = New Net.WebException(ex.Message, ex2)
-                    Throw lastException
+                    Throw
                 End If
 
                 lastException = New Exception(ex.Message, ex)
