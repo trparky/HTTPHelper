@@ -1307,24 +1307,20 @@ Public Class HttpHelper
 
             If postData.Count <> 0 Then
                 Using httpRequestWriter As Stream = httpWebRequest.GetRequestStream()
-                    Dim header As String, fileInfo As FileInfo, formFileObjectInstance As FormFile
+                    Dim header As String, formFileObjectInstance As FormFile
                     Dim bytes As Byte(), data As String
 
                     For Each entry As KeyValuePair(Of String, Object) In postData
+                        Dim fieldName As String = QuoteMultipartParameter(entry.Key)
                         httpRequestWriter.Write(boundaryBytes, 0, boundaryBytes.Length)
 
                         If TypeOf entry.Value Is FormFile Then
                             formFileObjectInstance = DirectCast(entry.Value, FormFile)
 
-                            If String.IsNullOrEmpty(formFileObjectInstance.RemoteFileName) Then
-                                fileInfo = New FileInfo(formFileObjectInstance.LocalFilePath)
-
-                                header = $"Content-Disposition: form-data; name=""{entry.Key}""; filename=""{fileInfo.Name}"""
-                                header &= $"{vbCrLf}Content-Type: {formFileObjectInstance.ContentType}{vbCrLf}{vbCrLf}"
-                            Else
-                                header = $"Content-Disposition: form-data; name=""{entry.Key}""; filename=""{formFileObjectInstance.RemoteFileName}"""
-                                header &= $"{vbCrLf}Content-Type: {formFileObjectInstance.ContentType}{vbCrLf}{vbCrLf}"
-                            End If
+                            Dim fileName As String = QuoteMultipartParameter(formFileObjectInstance.RemoteFileName)
+                            Dim contentType As String = New Net.Mime.ContentType(formFileObjectInstance.ContentType).ToString()
+                            header = $"Content-Disposition: form-data; name={fieldName}; filename={fileName}{vbCrLf}"
+                            header &= $"Content-Type: {contentType}{vbCrLf}{vbCrLf}"
 
                             bytes = Text.Encoding.UTF8.GetBytes(header)
                             httpRequestWriter.Write(bytes, 0, bytes.Length)
@@ -1333,7 +1329,7 @@ Public Class HttpHelper
                                 fileStream.CopyTo(httpRequestWriter)
                             End Using
                         Else
-                            data = $"Content-Disposition: form-data; name=""{entry.Key}""{vbCrLf}{vbCrLf}{entry.Value}"
+                            data = $"Content-Disposition: form-data; name={fieldName}{vbCrLf}{vbCrLf}{entry.Value}"
                             bytes = Text.Encoding.UTF8.GetBytes(data)
                             httpRequestWriter.Write(bytes, 0, bytes.Length)
                         End If
@@ -1388,6 +1384,17 @@ Public Class HttpHelper
                 Throw lastException
             End Using
         End Try
+    End Function
+
+    Private Shared Function QuoteMultipartParameter(value As String) As String
+        For Each character As Char In value
+            If Char.IsControl(character) Then
+                Throw New ArgumentException("Multipart parameter names and filenames cannot contain control characters.", NameOf(value))
+            End If
+        Next
+
+        Return ChrW(34) & value.Replace(ChrW(92).ToString(), New String(ChrW(92), 2)).
+                               Replace(ChrW(34).ToString(), ChrW(92) & ChrW(34)) & ChrW(34)
     End Function
 
     Private Sub CaptureSSLInfo(url As String, ByRef httpWebRequest As Net.HttpWebRequest)
