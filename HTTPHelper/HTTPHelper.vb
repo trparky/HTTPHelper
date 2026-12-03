@@ -1497,7 +1497,7 @@ Public Class HttpHelper
     Private Function GetPOSTDataString() As String
         Dim postDataString As String = ""
         For Each entry As KeyValuePair(Of String, Object) In postData
-            If Not TypeOf entry.Value Is FormFile Then
+            If TypeOf entry.Value IsNot FormFile Then
                 postDataString &= $"{Web.HttpUtility.UrlEncode(entry.Key)}={Web.HttpUtility.UrlEncode(CStr(entry.Value))}&"
             End If
         Next
