@@ -192,6 +192,7 @@ End Class
 Public Class DownloadStatusDetails
     Public Property RemoteFileSize As Long
     Public Property LocalFileSize As Long
+    ' A value of -1 indicates that the response length is unknown.
     Public Property PercentageDownloaded As Short
 End Class
 
@@ -790,12 +791,25 @@ Public Class HttpHelper
     End Sub
 
     ''' <summary>This subroutine is used by the downloadFile function to update the download status of the file that's being downloaded by the class instance.</summary>
-    Private Sub DownloadStatusUpdateInvoker()
+    Private Sub UpdateDownloadPercentage()
+        If remoteFileSizeInput <= 0 Then
+            httpDownloadProgressPercentage = -1
+        Else
+            Dim percentage As Double = currentFileSize / remoteFileSizeInput * 100
+            httpDownloadProgressPercentage = CShort(Math.Min(100, Math.Round(percentage)))
+        End If
+    End Sub
+
+    Private Sub StoreDownloadStatus()
         downloadStatusDetails = New DownloadStatusDetails With {
         .RemoteFileSize = remoteFileSizeInput,
         .PercentageDownloaded = httpDownloadProgressPercentage,
         .LocalFileSize = currentFileSize
     }
+    End Sub
+
+    Private Sub DownloadStatusUpdateInvoker()
+        StoreDownloadStatus()
 
         If downloadStatusUpdater IsNot Nothing Then
             If boolRunDownloadStatusUpdatePluginInSeparateThread Then
@@ -912,7 +926,7 @@ Public Class HttpHelper
     Public Function DownloadFile(fileDownloadURL As String, ByRef memStream As MemoryStream, Optional throwExceptionIfError As Boolean = True) As Boolean
         Dim httpWebRequest As Net.HttpWebRequest = Nothing
         currentFileSize = 0
-        Dim amountDownloaded As Double
+        httpDownloadProgressPercentage = 0
 
         Try
             If urlPreProcessor IsNot Nothing Then fileDownloadURL = urlPreProcessor(fileDownloadURL)
@@ -944,8 +958,7 @@ Public Class HttpHelper
 
                 memStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
 
-                amountDownloaded = currentFileSize / remoteFileSizeInput * 100
-                httpDownloadProgressPercentage = CType(Math.Round(amountDownloaded, 0), Short) ' Update the download percentage value.
+                UpdateDownloadPercentage()
                 DownloadStatusUpdateInvoker()
 
                 lngBytesReadFromInternet = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads more data into our data buffer.
@@ -957,6 +970,8 @@ Public Class HttpHelper
             ' on the IO.MemoryStream Object the user will have nothing written out because the IO.MemoryStream will be at the end of the stream.
             memStream.Position = 0
 
+            httpDownloadProgressPercentage = 100
+            DownloadStatusUpdateInvoker()
             StopDownloadStatusUpdaterThread()
 
             Return True
@@ -1014,7 +1029,7 @@ Public Class HttpHelper
         Dim temporaryPath As String = Nothing
         Dim httpWebRequest As Net.HttpWebRequest = Nothing
         currentFileSize = 0
-        Dim amountDownloaded As Double
+        httpDownloadProgressPercentage = 0
 
         Try
             Dim destination As String = Path.GetFullPath(localFileName)
@@ -1053,8 +1068,7 @@ Public Class HttpHelper
 
                     fileWriteStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
 
-                    amountDownloaded = currentFileSize / remoteFileSizeInput * 100
-                    httpDownloadProgressPercentage = CType(Math.Round(amountDownloaded, 0), Short) ' Update the download percentage value.
+                    UpdateDownloadPercentage()
                     DownloadStatusUpdateInvoker()
 
                     lngBytesReadFromInternet = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads more data into our data buffer.
@@ -1070,6 +1084,8 @@ Public Class HttpHelper
                 File.Move(temporaryPath, destination)
             End If
             temporaryPath = Nothing
+            httpDownloadProgressPercentage = 100
+            StoreDownloadStatus()
             Return True
         Catch ex As Threading.ThreadAbortException
             StopDownloadStatusUpdaterThread()
