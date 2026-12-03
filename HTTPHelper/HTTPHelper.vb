@@ -844,35 +844,37 @@ Public Class HttpHelper
             httpWebRequest?.Abort()
             Return False
         Catch ex As Exception
-            lastException = ex
+            Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                lastException = ex
 
-            If Not throwExceptionIfError Then Return False
+                If Not throwExceptionIfError Then Return False
 
-            If customErrorHandler IsNot Nothing Then
-                customErrorHandler(ex, Me)
-                ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
-                Return False
-            End If
+                If customErrorHandler IsNot Nothing Then
+                    customErrorHandler(ex, Me)
+                    ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
+                    Return False
+                End If
 
-            If TypeOf ex Is Net.WebException Then
-                Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
+                If TypeOf ex Is Net.WebException Then
+                    Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
 
-                If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
-                    Throw HandleWebExceptionProtocolError(fileDownloadURL, ex2)
-                ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
-                    lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
-                    Throw lastException
-                ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
-                    Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
-                    lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                    If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
+                        Throw HandleWebExceptionProtocolError(fileDownloadURL, ex2)
+                    ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
+                        lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
+                        Throw lastException
+                    ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
+                        Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
+                        lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                        Throw lastException
+                    End If
+
+                    lastException = New Net.WebException(ex.Message, ex2)
                     Throw lastException
                 End If
 
-                lastException = New Net.WebException(ex.Message, ex2)
-                Throw lastException
-            End If
-
-            Return False
+                Return False
+            End Using
         End Try
     End Function
 
@@ -903,29 +905,31 @@ Public Class HttpHelper
             ConfigureProxy(httpWebRequest)
             AddParametersToWebRequest(httpWebRequest)
 
-            Dim webResponse As Net.WebResponse = httpWebRequest.GetResponse() ' We now get the web response.
-            CaptureSSLInfo(fileDownloadURL, httpWebRequest)
+            Using webResponse As Net.WebResponse = httpWebRequest.GetResponse() ' We now get the web response.
+                CaptureSSLInfo(fileDownloadURL, httpWebRequest)
 
-            ' Gets the size of the remote file on the web server.
-            remoteFileSizeInput = webResponse.ContentLength
+                ' Gets the size of the remote file on the web server.
+                remoteFileSizeInput = webResponse.ContentLength
 
-            Dim responseStream As Stream = webResponse.GetResponseStream() ' Gets the response stream.
+                Using responseStream As Stream = webResponse.GetResponseStream()
 
-            Dim lngBytesReadFromInternet As Long = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads some data from the HTTP stream into our data buffer.
+                    Dim lngBytesReadFromInternet As Long = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads some data from the HTTP stream into our data buffer.
 
-            ' We keep looping until all of the data has been downloaded.
-            While lngBytesReadFromInternet <> 0
-                ' We calculate the current file size by adding the amount of data that we've so far
-                ' downloaded from the server repeatedly to a variable called "currentFileSize".
-                currentFileSize += lngBytesReadFromInternet
+                    ' We keep looping until all of the data has been downloaded.
+                    While lngBytesReadFromInternet <> 0
+                        ' We calculate the current file size by adding the amount of data that we've so far
+                        ' downloaded from the server repeatedly to a variable called "currentFileSize".
+                        currentFileSize += lngBytesReadFromInternet
 
-                memStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
+                        memStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
 
-                UpdateDownloadPercentage()
-                DownloadStatusUpdateInvoker()
+                        UpdateDownloadPercentage()
+                        DownloadStatusUpdateInvoker()
 
-                lngBytesReadFromInternet = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads more data into our data buffer.
-            End While
+                        lngBytesReadFromInternet = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads more data into our data buffer.
+                    End While
+                End Using
+            End Using
 
             ' Before we return the MemoryStream to the user we have to reset the position back to the beginning of the Stream. This is so that when the
             ' user processes the IO.MemoryStream that's returned as part of this function the IO.MemoryStream will be ready to write the data out of
@@ -943,37 +947,39 @@ Public Class HttpHelper
             httpWebRequest?.Abort()
             Return False
         Catch ex As Exception
-            StopDownloadStatusUpdaterThread()
+            Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                StopDownloadStatusUpdaterThread()
 
-            lastException = ex
+                lastException = ex
 
-            If Not throwExceptionIfError Then Return False
+                If Not throwExceptionIfError Then Return False
 
-            If customErrorHandler IsNot Nothing Then
-                customErrorHandler(ex, Me)
-                ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
-                Return False
-            End If
+                If customErrorHandler IsNot Nothing Then
+                    customErrorHandler(ex, Me)
+                    ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
+                    Return False
+                End If
 
-            If TypeOf ex Is Net.WebException Then
-                Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
+                If TypeOf ex Is Net.WebException Then
+                    Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
 
-                If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
-                    Throw HandleWebExceptionProtocolError(fileDownloadURL, ex2)
-                ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
-                    lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
-                    Throw lastException
-                ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
-                    Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
-                    lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                    If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
+                        Throw HandleWebExceptionProtocolError(fileDownloadURL, ex2)
+                    ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
+                        lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
+                        Throw lastException
+                    ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
+                        Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
+                        lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                        Throw lastException
+                    End If
+
+                    lastException = New Net.WebException(ex.Message, ex2)
                     Throw lastException
                 End If
 
-                lastException = New Net.WebException(ex.Message, ex2)
-                Throw lastException
-            End If
-
-            Return False
+                Return False
+            End Using
         End Try
     End Function
 
@@ -1014,28 +1020,30 @@ Public Class HttpHelper
                 ConfigureProxy(httpWebRequest)
                 AddParametersToWebRequest(httpWebRequest)
 
-                Dim webResponse As Net.WebResponse = httpWebRequest.GetResponse() ' We now get the web response.
-                CaptureSSLInfo(fileDownloadURL, httpWebRequest)
+                Using webResponse As Net.WebResponse = httpWebRequest.GetResponse() ' We now get the web response.
+                    CaptureSSLInfo(fileDownloadURL, httpWebRequest)
 
-                ' Gets the size of the remote file on the web server.
-                remoteFileSizeInput = webResponse.ContentLength
+                    ' Gets the size of the remote file on the web server.
+                    remoteFileSizeInput = webResponse.ContentLength
 
-                Dim responseStream As Stream = webResponse.GetResponseStream() ' Gets the response stream.
-                Dim lngBytesReadFromInternet As Long = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads some data from the HTTP stream into our data buffer.
+                    Using responseStream As Stream = webResponse.GetResponseStream()
+                        Dim lngBytesReadFromInternet As Long = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads some data from the HTTP stream into our data buffer.
 
-                ' We keep looping until all of the data has been downloaded.
-                While lngBytesReadFromInternet <> 0
-                    ' We calculate the current file size by adding the amount of data that we've so far
-                    ' downloaded from the server repeatedly to a variable called "currentFileSize".
-                    currentFileSize += lngBytesReadFromInternet
+                        ' We keep looping until all of the data has been downloaded.
+                        While lngBytesReadFromInternet <> 0
+                            ' We calculate the current file size by adding the amount of data that we've so far
+                            ' downloaded from the server repeatedly to a variable called "currentFileSize".
+                            currentFileSize += lngBytesReadFromInternet
 
-                    fileWriteStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
+                            fileWriteStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
 
-                    UpdateDownloadPercentage()
-                    DownloadStatusUpdateInvoker()
+                            UpdateDownloadPercentage()
+                            DownloadStatusUpdateInvoker()
 
-                    lngBytesReadFromInternet = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads more data into our data buffer.
-                End While
+                            lngBytesReadFromInternet = responseStream.Read(dataBuffer, 0, dataBuffer.Length) ' Reads more data into our data buffer.
+                        End While
+                    End Using
+                End Using
 
             End Using
 
@@ -1055,37 +1063,39 @@ Public Class HttpHelper
             httpWebRequest?.Abort()
             Return False
         Catch ex As Exception
-            StopDownloadStatusUpdaterThread()
+            Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                StopDownloadStatusUpdaterThread()
 
-            lastException = ex
+                lastException = ex
 
-            If Not throwExceptionIfError Then Return False
+                If Not throwExceptionIfError Then Return False
 
-            If customErrorHandler IsNot Nothing Then
-                customErrorHandler(ex, Me)
-                ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
-                Return False
-            End If
+                If customErrorHandler IsNot Nothing Then
+                    customErrorHandler(ex, Me)
+                    ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
+                    Return False
+                End If
 
-            If TypeOf ex Is Net.WebException Then
-                Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
+                If TypeOf ex Is Net.WebException Then
+                    Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
 
-                If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
-                    Throw HandleWebExceptionProtocolError(fileDownloadURL, ex2)
-                ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
-                    lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
-                    Throw lastException
-                ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
-                    Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
-                    lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                    If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
+                        Throw HandleWebExceptionProtocolError(fileDownloadURL, ex2)
+                    ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
+                        lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
+                        Throw lastException
+                    ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
+                        Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
+                        lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                        Throw lastException
+                    End If
+
+                    lastException = New Net.WebException(ex.Message, ex2)
                     Throw lastException
                 End If
 
-                lastException = New Net.WebException(ex.Message, ex2)
-                Throw lastException
-            End If
-
-            Return False
+                Return False
+            End Using
         Finally
             If temporaryPath IsNot Nothing Then
                 Try
@@ -1141,40 +1151,42 @@ Public Class HttpHelper
                 End Using
             End Using
         Catch ex As Exception
-            If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
-                httpWebRequest?.Abort()
-                Return False
-            End If
+            Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
+                    httpWebRequest?.Abort()
+                    Return False
+                End If
 
-            lastException = ex
-            If Not throwExceptionIfError Then Return False
+                lastException = ex
+                If Not throwExceptionIfError Then Return False
 
-            If customErrorHandler IsNot Nothing Then
-                customErrorHandler(ex, Me)
-                ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
-                Return False
-            End If
+                If customErrorHandler IsNot Nothing Then
+                    customErrorHandler(ex, Me)
+                    ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
+                    Return False
+                End If
 
-            If TypeOf ex Is Net.WebException Then
-                Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
+                If TypeOf ex Is Net.WebException Then
+                    Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
 
-                If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
-                    Throw HandleWebExceptionProtocolError(url, ex2)
-                ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
-                    lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
-                    Throw lastException
-                ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
-                    Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
-                    lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                    If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
+                        Throw HandleWebExceptionProtocolError(url, ex2)
+                    ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
+                        lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
+                        Throw lastException
+                    ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
+                        Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
+                        lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                        Throw lastException
+                    End If
+
+                    lastException = New Net.WebException(ex.Message, ex2)
                     Throw lastException
                 End If
 
-                lastException = New Net.WebException(ex.Message, ex2)
+                lastException = New Exception(ex.Message, ex)
                 Throw lastException
-            End If
-
-            lastException = New Exception(ex.Message, ex)
-            Throw lastException
+            End Using
         End Try
     End Function
 
@@ -1217,40 +1229,42 @@ Public Class HttpHelper
                 End Using
             End Using
         Catch ex As Exception
-            If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
-                httpWebRequest?.Abort()
-                Return False
-            End If
+            Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
+                    httpWebRequest?.Abort()
+                    Return False
+                End If
 
-            lastException = ex
-            If Not throwExceptionIfError Then Return False
+                lastException = ex
+                If Not throwExceptionIfError Then Return False
 
-            If customErrorHandler IsNot Nothing Then
-                customErrorHandler(ex, Me)
-                ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
-                Return False
-            End If
+                If customErrorHandler IsNot Nothing Then
+                    customErrorHandler(ex, Me)
+                    ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
+                    Return False
+                End If
 
-            If TypeOf ex Is Net.WebException Then
-                Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
+                If TypeOf ex Is Net.WebException Then
+                    Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
 
-                If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
-                    Throw HandleWebExceptionProtocolError(url, ex2)
-                ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
-                    lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
-                    Throw lastException
-                ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
-                    Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
-                    lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                    If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
+                        Throw HandleWebExceptionProtocolError(url, ex2)
+                    ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
+                        lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
+                        Throw lastException
+                    ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
+                        Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
+                        lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                        Throw lastException
+                    End If
+
+                    lastException = New Net.WebException(ex.Message, ex2)
                     Throw lastException
                 End If
 
-                lastException = New Net.WebException(ex.Message, ex2)
+                lastException = New Exception(ex.Message, ex)
                 Throw lastException
-            End If
-
-            lastException = New Exception(ex.Message, ex)
-            Throw lastException
+            End Using
         End Try
     End Function
 
@@ -1343,39 +1357,41 @@ Public Class HttpHelper
                 End Using
             End Using
         Catch ex As Exception
-            If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
-                httpWebRequest?.Abort()
-            End If
+            Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
+                    httpWebRequest?.Abort()
+                End If
 
-            lastException = ex
-            If Not throwExceptionIfError Then Return False
+                lastException = ex
+                If Not throwExceptionIfError Then Return False
 
-            If customErrorHandler IsNot Nothing Then
-                customErrorHandler(ex, Me)
-                ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
-                Return False
-            End If
+                If customErrorHandler IsNot Nothing Then
+                    customErrorHandler(ex, Me)
+                    ' Since we handled the exception with an injected custom error handler, we can now exit the function with the return of a False value.
+                    Return False
+                End If
 
-            If TypeOf ex Is Net.WebException Then
-                Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
+                If TypeOf ex Is Net.WebException Then
+                    Dim ex2 As Net.WebException = DirectCast(ex, Net.WebException)
 
-                If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
-                    Throw HandleWebExceptionProtocolError(url, ex2)
-                ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
-                    lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
-                    Throw lastException
-                ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
-                    Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
-                    lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                    If ex2.Status = Net.WebExceptionStatus.ProtocolError Then
+                        Throw HandleWebExceptionProtocolError(url, ex2)
+                    ElseIf ex2.Status = Net.WebExceptionStatus.TrustFailure Then
+                        lastException = New SslErrorException("There was an error establishing an SSL connection.", ex2)
+                        Throw lastException
+                    ElseIf ex2.Status = Net.WebExceptionStatus.NameResolutionFailure Then
+                        Dim strDomainName As String = Text.RegularExpressions.Regex.Match(lastAccessedURL, "(?:http(?:s){0,1}://){0,1}(.*)/", Text.RegularExpressions.RegexOptions.Singleline).Groups(1).Value
+                        lastException = New DnsLookupError($"There was an error while looking up the DNS records for the domain name ""{strDomainName}"".", ex2)
+                        Throw lastException
+                    End If
+
+                    lastException = New Net.WebException(ex.Message, ex2)
                     Throw lastException
                 End If
 
-                lastException = New Net.WebException(ex.Message, ex2)
+                lastException = New Exception(ex.Message, ex)
                 Throw lastException
-            End If
-
-            lastException = New Exception(ex.Message, ex)
-            Throw lastException
+            End Using
         End Try
     End Function
 
