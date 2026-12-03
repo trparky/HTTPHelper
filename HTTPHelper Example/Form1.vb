@@ -2,8 +2,8 @@
 Imports HTTPHelper
 
 Public Class Form1
-    Private Const urlToDownload As String = "http://releases.ubuntu.com/16.04.2/ubuntu-16.04.2-desktop-amd64.iso"
-    Private Const localFilePathToDownloadFileTo As String = "S:\ubuntu-16.04.2-desktop-amd64.iso"
+    Private Const urlToDownload As String = "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso"
+    Private localFilePathToDownloadFileTo As String = $"C:\Users\{Environment.UserName}\ubuntu-26.04.1-desktop-amd64.iso"
 
     Private Sub btnGetWebPageData_Click(sender As Object, e As EventArgs) Handles btnGetWebPageData.Click
         Try
@@ -92,11 +92,11 @@ Public Class Form1
         ' Now we set up our download status updating Lambda function that's passed to the Class instance to execute within the memory space of the Class.
         httpHelper.SetDownloadStatusUpdateRoutine = New DownloadStatusUpdaterDelegate(Sub(downloadStatusDetails As DownloadStatusDetails)
                                                                                           If httpHelper.EnableMultiThreadedDownloadStatusUpdates Then
-                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
+                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
 
                                                                                               oldFileSize = downloadStatusDetails.LocalFileSize
                                                                                           Else
-                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1}", httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize)))
+                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1}", Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize)))
                                                                                           End If
 
                                                                                           Label2.Invoke(Sub() Label2.Text = $"{downloadStatusDetails.PercentageDownloaded}%")
@@ -107,7 +107,6 @@ Public Class Form1
         downloadThread = New Threading.Thread(Sub()
                                                   Dim urlToFileToBeDownloaded As String = urlToDownload
                                                   Dim pathToDownloadFileTo As String = localFilePathToDownloadFileTo
-                                                  Dim memStream As New IO.MemoryStream
 
                                                   Try
                                                       btnStopDownload.Enabled = True
@@ -115,17 +114,10 @@ Public Class Form1
                                                       btnDownloadFile2.Enabled = False
 
                                                       ' We use the downloadFile() function which first calls for the URL and then the path to a place on the local file system to save it. This function is why we need multithreading, this will take a long time to do.
-                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, memStream, True) Then
-                                                          Dim fileStream As New IO.FileStream(pathToDownloadFileTo, IO.FileMode.Create)
-                                                          memStream.CopyTo(fileStream)
-                                                          memStream.Close()
-                                                          memStream.Dispose()
-                                                          fileStream.Close()
-                                                          fileStream.Dispose()
-
+                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, pathToDownloadFileTo, True) Then
                                                           btnDownloadFile.Enabled = True
                                                           btnStopDownload.Enabled = False
-                                                          MessageBox.Show("Download complete.") ' And tell the user that the download is complete.
+                                                          MessageBox.Show(Me, "Download complete.", "HTTPHelper Example", MessageBoxButtons.OK, MessageBoxIcon.Information) ' And tell the user that the download is complete.
                                                       End If
 
                                                   Catch ex As Net.WebException
@@ -224,7 +216,6 @@ Public Class Form1
         downloadThread = New Threading.Thread(Sub()
                                                   Dim urlToFileToBeDownloaded As String = urlToDownload
                                                   Dim pathToDownloadFileTo As String = localFilePathToDownloadFileTo
-                                                  Dim memStream As New IO.MemoryStream
 
                                                   Try
                                                       btnStopDownload.Enabled = True
@@ -232,17 +223,10 @@ Public Class Form1
                                                       btnDownloadFile2.Enabled = False
 
                                                       ' We use the downloadFile() function which first calls for the URL and then the path to a place on the local file system to save it. This function is why we need multithreading, this will take a long time to do.
-                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, memStream, True) Then
-                                                          Dim fileStream As New IO.FileStream(pathToDownloadFileTo, IO.FileMode.Create)
-                                                          memStream.CopyTo(fileStream)
-                                                          memStream.Close()
-                                                          memStream.Dispose()
-                                                          fileStream.Close()
-                                                          fileStream.Dispose()
-
+                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, pathToDownloadFileTo, True) Then
                                                           btnDownloadFile.Enabled = True
                                                           btnStopDownload.Enabled = False
-                                                          MessageBox.Show("Download complete.") ' And tell the user that the download is complete.
+                                                          MessageBox.Show(Me, "Download complete.", "HTTPHelper Example", MessageBoxButtons.OK, MessageBoxIcon.Information) ' And tell the user that the download is complete.
                                                       End If
 
                                                   Catch ex As Net.WebException
@@ -270,7 +254,7 @@ startAgain:
                                                 downloadStatusDetails = httpHelper.GetDownloadStatusDetails
 
                                                 If downloadStatusDetails IsNot Nothing Then
-                                                    Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
+                                                    Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
 
                                                     oldFileSize = downloadStatusDetails.LocalFileSize
 
