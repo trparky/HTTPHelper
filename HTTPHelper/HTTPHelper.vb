@@ -526,7 +526,7 @@ Public Class HttpHelper
     ''' <param name="throwExceptionIfDataAlreadyExists">This tells the function if it should throw an exception if the data already exists in the POST data.</param>
     ''' <exception cref="DataAlreadyExistsException">If this function throws a dataAlreadyExistsException, you forgot to add some data for your POST variable.</exception>
     Public Sub AddPOSTData(strName As String, strValue As String, Optional throwExceptionIfDataAlreadyExists As Boolean = False)
-        If String.IsNullOrEmpty(strValue.Trim) Then
+        If String.IsNullOrWhiteSpace(strValue) Then
             lastException = New DataMissingException($"Data was missing for the ""{strName}"" POST variable.")
             Throw lastException
         End If
@@ -545,7 +545,7 @@ Public Class HttpHelper
     ''' <param name="strValue">The value of the data to post.</param>
     ''' <exception cref="DataAlreadyExistsException">If this function throws a dataAlreadyExistsException, you forgot to add some data for your POST variable.</exception>
     Public Sub AddGETData(strName As String, strValue As String, Optional throwExceptionIfDataAlreadyExists As Boolean = False)
-        If String.IsNullOrEmpty(strValue.Trim) Then
+        If String.IsNullOrWhiteSpace(strValue) Then
             lastException = New DataMissingException($"Data was missing for the ""{strName}"" GET variable.")
             Throw lastException
         End If
