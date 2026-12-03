@@ -221,7 +221,7 @@ Public Class HttpHelper
     Private lastAccessedURL As String = Nothing
     Private lastException As Exception = Nothing
     Private boolRunDownloadStatusUpdatePluginInSeparateThread As Boolean = True
-    Private downloadStatusUpdaterThread As Threading.Thread = Nothing
+    Private downloadStatusUpdaterTask As Threading.Tasks.Task = Nothing
     Private downloadStatusCancellation As Threading.CancellationTokenSource = Nothing
     Private _intDownloadThreadSleepTime As Integer = 1000
     Private intDownloadBufferSize As Integer = 8191 ' The default is 8192 bytes or 8 KBs.
@@ -251,7 +251,7 @@ Public Class HttpHelper
     ''' <returns>A downloadStatusDetails Object.</returns>
     Public ReadOnly Property GetDownloadStatusDetails As DownloadStatusDetails
         Get
-            Return downloadStatusDetails
+            Return Threading.Volatile.Read(downloadStatusDetails)
         End Get
     End Property
 
@@ -741,21 +741,17 @@ Public Class HttpHelper
         End Set
     End Property
 
-    Private Sub DownloadStatusUpdaterThreadSubroutine(token As Threading.CancellationToken)
+    Private Sub DownloadStatusUpdaterThreadSubroutine(callback As DownloadStatusUpdaterDelegate, token As Threading.CancellationToken)
         Try
             While Not token.IsCancellationRequested
-                downloadStatusUpdater(downloadStatusDetails)
-
-                If token.WaitHandle.WaitOne(_intDownloadThreadSleepTime) Then
-                    Exit While
-                End If
+                callback(Threading.Volatile.Read(downloadStatusDetails))
+                If token.WaitHandle.WaitOne(_intDownloadThreadSleepTime) Then Exit While
             End While
-        Catch ex As Reflection.TargetInvocationException
-            ' Does nothing
+        Catch ex As Exception
+            Diagnostics.Debug.WriteLine(ex)
         End Try
     End Sub
 
-    ''' <summary>This subroutine is used by the downloadFile function to update the download status of the file that's being downloaded by the class instance.</summary>
     Private Sub UpdateDownloadPercentage()
         If remoteFileSizeInput <= 0 Then
             httpDownloadProgressPercentage = -1
@@ -766,46 +762,48 @@ Public Class HttpHelper
     End Sub
 
     Private Sub StoreDownloadStatus()
-        downloadStatusDetails = New DownloadStatusDetails With {
-        .RemoteFileSize = remoteFileSizeInput,
-        .PercentageDownloaded = httpDownloadProgressPercentage,
-        .LocalFileSize = currentFileSize
-    }
+        Threading.Volatile.Write(downloadStatusDetails, New DownloadStatusDetails With {
+            .RemoteFileSize = remoteFileSizeInput,
+            .PercentageDownloaded = httpDownloadProgressPercentage,
+            .LocalFileSize = currentFileSize
+        })
     End Sub
 
     Private Sub DownloadStatusUpdateInvoker()
         StoreDownloadStatus()
 
-        If downloadStatusUpdater IsNot Nothing Then
-            If boolRunDownloadStatusUpdatePluginInSeparateThread Then
-                If downloadStatusUpdaterThread Is Nothing Then
-                    downloadStatusCancellation = New Threading.CancellationTokenSource()
+        Dim callback As DownloadStatusUpdaterDelegate = downloadStatusUpdater
+        If callback Is Nothing Then Return
 
-                    Dim token As Threading.CancellationToken = downloadStatusCancellation.Token
-
-                    downloadStatusUpdaterThread = New Threading.Thread(Sub() DownloadStatusUpdaterThreadSubroutine(token)) With {
-                        .IsBackground = True,
-                        .Priority = Threading.ThreadPriority.Lowest,
-                        .Name = "HTTPHelper Class Download Status Updating Thread"
-                    }
-
-                    downloadStatusUpdaterThread.Start()
-                End If
-            Else
-                downloadStatusUpdater(downloadStatusDetails)
-            End If
+        If Not boolRunDownloadStatusUpdatePluginInSeparateThread Then
+            callback(GetDownloadStatusDetails)
+        ElseIf downloadStatusUpdaterTask Is Nothing Then
+            Dim cancellation As New Threading.CancellationTokenSource()
+            Try
+                Dim token As Threading.CancellationToken = cancellation.Token
+                downloadStatusUpdaterTask = Threading.Tasks.Task.Factory.StartNew(
+                    Sub() DownloadStatusUpdaterThreadSubroutine(callback, token),
+                    Threading.CancellationToken.None,
+                    Threading.Tasks.TaskCreationOptions.LongRunning,
+                    Threading.Tasks.TaskScheduler.Default)
+                downloadStatusCancellation = cancellation
+            Catch
+                cancellation.Dispose()
+                Throw
+            End Try
         End If
     End Sub
 
     Private Sub StopDownloadStatusUpdaterThread()
-        If downloadStatusUpdaterThread Is Nothing Then Return
+        If downloadStatusUpdaterTask Is Nothing Then Return
 
-        downloadStatusCancellation.Cancel()
-        downloadStatusUpdaterThread.Join()
-
-        downloadStatusCancellation.Dispose()
+        Dim worker As Threading.Tasks.Task = downloadStatusUpdaterTask
+        Dim cancellation As Threading.CancellationTokenSource = downloadStatusCancellation
+        downloadStatusUpdaterTask = Nothing
         downloadStatusCancellation = Nothing
-        downloadStatusUpdaterThread = Nothing
+        cancellation.Cancel()
+        worker.ContinueWith(Sub(completed) cancellation.Dispose(),
+                            Threading.Tasks.TaskScheduler.Default)
     End Sub
 
     ''' <summary>Gets the file size of a file on a remote HTTP server..</summary>
