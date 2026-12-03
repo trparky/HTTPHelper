@@ -92,11 +92,11 @@ Public Class Form1
         ' Now we set up our download status updating Lambda function that's passed to the Class instance to execute within the memory space of the Class.
         httpHelper.SetDownloadStatusUpdateRoutine = New DownloadStatusUpdaterDelegate(Sub(downloadStatusDetails As DownloadStatusDetails)
                                                                                           If httpHelper.EnableMultiThreadedDownloadStatusUpdates Then
-                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
+                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
 
                                                                                               oldFileSize = downloadStatusDetails.LocalFileSize
                                                                                           Else
-                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1}", httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize)))
+                                                                                              Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1}", Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize)))
                                                                                           End If
 
                                                                                           Label2.Invoke(Sub() Label2.Text = $"{downloadStatusDetails.PercentageDownloaded}%")
@@ -270,7 +270,7 @@ startAgain:
                                                 downloadStatusDetails = httpHelper.GetDownloadStatusDetails
 
                                                 If downloadStatusDetails IsNot Nothing Then
-                                                    Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), httpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
+                                                    Label1.Invoke(Sub() Label1.Text = String.Format("Downloaded {0} of {1} ({2}/s)", Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.RemoteFileSize), Global.HTTPHelper.HttpHelper.FileSizeToHumanReadableFormat(downloadStatusDetails.LocalFileSize - oldFileSize)))
 
                                                     oldFileSize = downloadStatusDetails.LocalFileSize
 
