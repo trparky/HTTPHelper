@@ -1329,7 +1329,7 @@ Public Class HttpHelper
                             bytes = Text.Encoding.UTF8.GetBytes(header)
                             httpRequestWriter.Write(bytes, 0, bytes.Length)
 
-                            Using fileStream = New FileStream(formFileObjectInstance.LocalFilePath, FileMode.Open)
+                            Using fileStream = New FileStream(formFileObjectInstance.LocalFilePath, FileMode.Open, FileAccess.Read, FileShare.Read)
                                 fileStream.CopyTo(httpRequestWriter)
                             End Using
                         Else
