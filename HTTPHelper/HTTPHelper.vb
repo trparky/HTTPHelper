@@ -872,7 +872,7 @@ Public Class HttpHelper
                     Throw
                 End If
 
-                Return False
+                Throw
             End Using
         End Try
     End Function
@@ -984,7 +984,7 @@ Public Class HttpHelper
                     Throw
                 End If
 
-                Return False
+                Throw
             End Using
         Finally
             downloaded?.Dispose()
@@ -1101,7 +1101,7 @@ Public Class HttpHelper
                     Throw
                 End If
 
-                Return False
+                Throw
             End Using
         Finally
             If temporaryPath IsNot Nothing Then
@@ -1185,8 +1185,7 @@ Public Class HttpHelper
                     Throw
                 End If
 
-                lastException = New Exception(ex.Message, ex)
-                Throw lastException
+                Throw
             End Using
         End Try
     End Function
@@ -1257,8 +1256,7 @@ Public Class HttpHelper
                     Throw
                 End If
 
-                lastException = New Exception(ex.Message, ex)
-                Throw lastException
+                Throw
             End Using
         End Try
     End Function
@@ -1374,8 +1372,7 @@ Public Class HttpHelper
                     Throw
                 End If
 
-                lastException = New Exception(ex.Message, ex)
-                Throw lastException
+                Throw
             End Using
         End Try
     End Function
