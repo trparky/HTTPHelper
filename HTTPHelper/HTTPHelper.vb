@@ -1463,12 +1463,12 @@ Public Class HttpHelper
     End Sub
 
     Private Sub ConfigureProxy(ByRef httpWebRequest As Net.HttpWebRequest)
-        If boolUseProxy Then
-            If boolUseSystemProxy Then
-                httpWebRequest.Proxy = Net.WebRequest.GetSystemWebProxy()
-            Else
-                httpWebRequest.Proxy = If(customProxy, Net.WebRequest.GetSystemWebProxy())
-            End If
+        If Not boolUseProxy Then
+            httpWebRequest.Proxy = Nothing
+        ElseIf boolUseSystemProxy Then
+            httpWebRequest.Proxy = Net.WebRequest.GetSystemWebProxy()
+        Else
+            httpWebRequest.Proxy = customProxy
         End If
     End Sub
 
