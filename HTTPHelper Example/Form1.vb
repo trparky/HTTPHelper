@@ -107,7 +107,6 @@ Public Class Form1
         downloadThread = New Threading.Thread(Sub()
                                                   Dim urlToFileToBeDownloaded As String = urlToDownload
                                                   Dim pathToDownloadFileTo As String = localFilePathToDownloadFileTo
-                                                  Dim memStream As New IO.MemoryStream
 
                                                   Try
                                                       btnStopDownload.Enabled = True
@@ -115,17 +114,10 @@ Public Class Form1
                                                       btnDownloadFile2.Enabled = False
 
                                                       ' We use the downloadFile() function which first calls for the URL and then the path to a place on the local file system to save it. This function is why we need multithreading, this will take a long time to do.
-                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, memStream, True) Then
-                                                          Dim fileStream As New IO.FileStream(pathToDownloadFileTo, IO.FileMode.Create)
-                                                          memStream.CopyTo(fileStream)
-                                                          memStream.Close()
-                                                          memStream.Dispose()
-                                                          fileStream.Close()
-                                                          fileStream.Dispose()
-
+                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, pathToDownloadFileTo, True) Then
                                                           btnDownloadFile.Enabled = True
                                                           btnStopDownload.Enabled = False
-                                                          MessageBox.Show("Download complete.") ' And tell the user that the download is complete.
+                                                          MessageBox.Show(Me, "Download complete.", "HTTPHelper Example", MessageBoxButtons.OK, MessageBoxIcon.Information) ' And tell the user that the download is complete.
                                                       End If
 
                                                   Catch ex As Net.WebException
@@ -224,7 +216,6 @@ Public Class Form1
         downloadThread = New Threading.Thread(Sub()
                                                   Dim urlToFileToBeDownloaded As String = urlToDownload
                                                   Dim pathToDownloadFileTo As String = localFilePathToDownloadFileTo
-                                                  Dim memStream As New IO.MemoryStream
 
                                                   Try
                                                       btnStopDownload.Enabled = True
@@ -232,17 +223,10 @@ Public Class Form1
                                                       btnDownloadFile2.Enabled = False
 
                                                       ' We use the downloadFile() function which first calls for the URL and then the path to a place on the local file system to save it. This function is why we need multithreading, this will take a long time to do.
-                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, memStream, True) Then
-                                                          Dim fileStream As New IO.FileStream(pathToDownloadFileTo, IO.FileMode.Create)
-                                                          memStream.CopyTo(fileStream)
-                                                          memStream.Close()
-                                                          memStream.Dispose()
-                                                          fileStream.Close()
-                                                          fileStream.Dispose()
-
+                                                      If httpHelper.DownloadFile(urlToFileToBeDownloaded, pathToDownloadFileTo, True) Then
                                                           btnDownloadFile.Enabled = True
                                                           btnStopDownload.Enabled = False
-                                                          MessageBox.Show("Download complete.") ' And tell the user that the download is complete.
+                                                          MessageBox.Show(Me, "Download complete.", "HTTPHelper Example", MessageBoxButtons.OK, MessageBoxIcon.Information) ' And tell the user that the download is complete.
                                                       End If
 
                                                   Catch ex As Net.WebException
