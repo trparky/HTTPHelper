@@ -880,7 +880,7 @@ Public Class HttpHelper
 
     ''' <summary>Downloads a file from a web server while feeding back the status of the download. You can find the percentage of the download in the httpDownloadProgressPercentage variable. This function gives you the programmer more control over how HTTP downloads are done. For instance, if you don't want to write the data directly out to disk until the download is complete, this function gives you that ability whereas the downloadFile() function writes the downloaded data directly to disk bypassing system RAM. This is good for those cases you may be writing the data to an SSD in which you only want to write the data to the SSD until the download is known to be successful.</summary>
     ''' <param name="fileDownloadURL">The HTTP Path to a file on a remote server to download.</param>
-    ''' <param name="memStream">This is a IO.MemoryStream, it is passed as a ByRef so that the function will be able to act on the IO.MemoryStream() Object you pass to it. At the end of the download, if it is successful, the function will reset the position back to 0 for writing to whatever stream you choose.</param>
+    ''' <param name="memStream">A writable MemoryStream that receives the completed download and is rewound to position zero. A new stream is returned if the caller passes Nothing.</param>
     ''' <param name="throwExceptionIfError">Normally True. If True this function will throw an exception if an error occurs. If set to False, the function simply returns False if an error occurs; this is a much more simpler way to handle errors.</param>
     ''' <exception cref="Net.WebException">If this function throws a Net.WebException then something failed during the HTTP request.</exception>
     ''' <exception cref="LocalFileAlreadyExistsException">If this function throws a localFileAlreadyExistsException, the path in the local file system already exists.</exception>
@@ -893,6 +893,7 @@ Public Class HttpHelper
         currentFileSize = 0
         httpDownloadProgressPercentage = 0
 
+        Dim downloaded As New MemoryStream()
         Try
             If urlPreProcessor IsNot Nothing Then fileDownloadURL = urlPreProcessor(fileDownloadURL)
             lastAccessedURL = fileDownloadURL
@@ -921,7 +922,7 @@ Public Class HttpHelper
                         ' downloaded from the server repeatedly to a variable called "currentFileSize".
                         currentFileSize += lngBytesReadFromInternet
 
-                        memStream.Write(dataBuffer, 0, CType(lngBytesReadFromInternet, Integer)) ' Writes the data directly to disk.
+                        downloaded.Write(dataBuffer, 0, CInt(lngBytesReadFromInternet))
 
                         UpdateDownloadPercentage()
                         DownloadStatusUpdateInvoker()
@@ -931,16 +932,23 @@ Public Class HttpHelper
                 End Using
             End Using
 
-            ' Before we return the MemoryStream to the user we have to reset the position back to the beginning of the Stream. This is so that when the
-            ' user processes the IO.MemoryStream that's returned as part of this function the IO.MemoryStream will be ready to write the data out of
-            ' memory and into whatever stream the user wants to write the data out to. If this isn't done and the user executes the CopyTo() function
-            ' on the IO.MemoryStream Object the user will have nothing written out because the IO.MemoryStream will be at the end of the stream.
-            memStream.Position = 0
+            downloaded.Position = 0
+            If memStream Is Nothing Then
+                memStream = downloaded
+                downloaded = Nothing
+            Else
+                If Not memStream.CanWrite Then Throw New NotSupportedException("The destination stream must be writable.")
+                Dim length As Integer = CInt(downloaded.Length)
+                If memStream.Capacity < length Then memStream.Capacity = length
+                memStream.Position = 0
+                memStream.Write(downloaded.GetBuffer(), 0, length)
+                memStream.SetLength(length)
+                memStream.Position = 0
+            End If
 
             httpDownloadProgressPercentage = 100
-            DownloadStatusUpdateInvoker()
+            StoreDownloadStatus()
             StopDownloadStatusUpdaterThread()
-
             Return True
         Catch ex As Threading.ThreadAbortException
             StopDownloadStatusUpdaterThread()
@@ -980,6 +988,8 @@ Public Class HttpHelper
 
                 Return False
             End Using
+        Finally
+            downloaded?.Dispose()
         End Try
     End Function
 
