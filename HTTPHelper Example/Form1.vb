@@ -2,8 +2,8 @@
 Imports HTTPHelper
 
 Public Class Form1
-    Private Const urlToDownload As String = "http://releases.ubuntu.com/16.04.2/ubuntu-16.04.2-desktop-amd64.iso"
-    Private Const localFilePathToDownloadFileTo As String = "S:\ubuntu-16.04.2-desktop-amd64.iso"
+    Private Const urlToDownload As String = "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso"
+    Private localFilePathToDownloadFileTo As String = $"C:\Users\{Environment.UserName}\ubuntu-26.04.1-desktop-amd64.iso"
 
     Private Sub btnGetWebPageData_Click(sender As Object, e As EventArgs) Handles btnGetWebPageData.Click
         Try
