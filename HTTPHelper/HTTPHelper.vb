@@ -1440,14 +1440,13 @@ Public Class HttpHelper
     End Sub
 
     Private Sub AddParametersToWebRequest(ByRef httpWebRequest As Net.HttpWebRequest)
-        If credentials IsNot Nothing Then
-            httpWebRequest.PreAuthenticate = True
-            AddHTTPHeader("Authorization", $"Basic {Convert.ToBase64String(Text.Encoding.Default.GetBytes($"{credentials.StrUser}:{credentials.StrPasswordInput}"))}")
-        End If
-
         If Not String.IsNullOrWhiteSpace(strUserAgentString) Then httpWebRequest.UserAgent = strUserAgentString
         If httpCookies.Count <> 0 Then GetCookies(httpWebRequest)
         If additionalHTTPHeaders.Count <> 0 Then GetHeaders(httpWebRequest)
+        If credentials IsNot Nothing Then
+            Dim credentialBytes As Byte() = Text.Encoding.Default.GetBytes($"{credentials.StrUser}:{credentials.StrPasswordInput}")
+            httpWebRequest.Headers(Net.HttpRequestHeader.Authorization) = $"Basic {Convert.ToBase64String(credentialBytes)}"
+        End If
 
         If boolUseHTTPCompression Then
             ' We tell the web server that we can accept a GZIP and Deflate compressed data stream.
