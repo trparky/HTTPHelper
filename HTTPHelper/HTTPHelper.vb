@@ -1499,8 +1499,8 @@ Public Class HttpHelper
     Private Function GetPOSTDataString() As String
         Dim postDataString As String = ""
         For Each entry As KeyValuePair(Of String, Object) In postData
-            If Not entry.Value.GetType.Equals(GetType(FormFile)) Then
-                postDataString &= $"{entry.Key.Trim}={Web.HttpUtility.UrlEncode(entry.Value.ToString.Trim)}&"
+            If Not TypeOf entry.Value Is FormFile Then
+                postDataString &= $"{Web.HttpUtility.UrlEncode(entry.Key)}={Web.HttpUtility.UrlEncode(CStr(entry.Value))}&"
             End If
         Next
 
@@ -1512,7 +1512,7 @@ Public Class HttpHelper
     Private Function GetGETDataString() As String
         Dim getDataString As String = ""
         For Each entry As KeyValuePair(Of String, String) In getData
-            getDataString &= $"{entry.Key.Trim}={Web.HttpUtility.UrlEncode(entry.Value.Trim)}&"
+            getDataString &= $"{Web.HttpUtility.UrlEncode(entry.Key)}={Web.HttpUtility.UrlEncode(entry.Value)}&"
         Next
 
         If getDataString.EndsWith("&"c) Then getDataString = getDataString.Substring(0, getDataString.Length - 1)
