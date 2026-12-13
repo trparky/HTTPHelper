@@ -1140,6 +1140,8 @@ Public Class HttpHelper
     ''' <param name="shortRangeFrom">This controls how much data is downloaded from the server.</param>
     Public Function GetWebData(url As String, ByRef httpResponseText As String, shortRangeFrom As Short, shortRangeTo As Short, Optional throwExceptionIfError As Boolean = True) As Boolean
         Dim httpWebRequest As Net.HttpWebRequest = Nothing
+        httpResponseHeaders = Nothing
+        lastException = Nothing
 
         Try
             If urlPreProcessor IsNot Nothing Then url = urlPreProcessor(url)
