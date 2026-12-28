@@ -1240,6 +1240,10 @@ Public Class HttpHelper
             End Using
         Catch ex As Exception
             Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                If errorResponse IsNot Nothing Then
+                    httpResponseHeaders = errorResponse.Headers
+                End If
+
                 If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
                     httpWebRequest?.Abort()
                     Return False
@@ -1358,6 +1362,10 @@ Public Class HttpHelper
             End Using
         Catch ex As Exception
             Using errorResponse As Net.WebResponse = TryCast(ex, Net.WebException)?.Response
+                If errorResponse IsNot Nothing Then
+                    httpResponseHeaders = errorResponse.Headers
+                End If
+
                 If ex.GetType.Equals(GetType(Threading.ThreadAbortException)) Then
                     httpWebRequest?.Abort()
                 End If
